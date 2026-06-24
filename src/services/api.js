@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:3333";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3333";
 
 export async function apiFetch(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -10,7 +10,6 @@ export async function apiFetch(endpoint, options = {}) {
   });
 
   const hasBody = response.status !== 204;
-
   const data = hasBody ? await response.json() : null;
 
   if (!response.ok) {
