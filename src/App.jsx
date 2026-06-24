@@ -3,14 +3,23 @@ import "./App.css";
 
 import { apiFetch } from "./services/api";
 
+const initialFilters = {
+  search: "",
+  status: "",
+  priority: "",
+  source: "",
+  legalArea: ""
+};
+
 function App() {
   const [dashboard, setDashboard] = useState(null);
   const [leads, setLeads] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [filters, setFilters] = useState(initialFilters);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLeadsLoading, setIsLeadsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  async function loadData() {
+  async function loadInitialData() {
     try {
       setIsLoading(true);
       setErrorMessage("");
@@ -29,26 +38,56 @@ function App() {
     }
   }
 
+  async function loadLeads(currentFilters = filters) {
+    try {
+      setIsLeadsLoading(true);
+      setErrorMessage("");
+
+      const params = new URLSearchParams();
+
+      Object.entries(currentFilters).forEach(([key, value]) => {
+        if (value) {
+          params.append(key, value);
+        }
+      });
+
+      const queryString = params.toString();
+
+      const endpoint = queryString ? `/leads?${queryString}` : "/leads";
+
+      const leadsData = await apiFetch(endpoint);
+
+      setLeads(leadsData);
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setIsLeadsLoading(false);
+    }
+  }
+
   useEffect(() => {
-    loadData();
+    loadInitialData();
   }, []);
 
-  const filteredLeads = leads.filter((lead) => {
-    const searchableContent = [
-      lead.name,
-      lead.phone,
-      lead.email,
-      lead.legalArea,
-      lead.source,
-      lead.status,
-      lead.priority,
-      lead.caseDescription
-    ]
-      .join(" ")
-      .toLowerCase();
+  function handleFilterChange(event) {
+    const { name, value } = event.target;
 
-    return searchableContent.includes(searchTerm.toLowerCase());
-  });
+    setFilters((currentFilters) => ({
+      ...currentFilters,
+      [name]: value
+    }));
+  }
+
+  function handleFilterSubmit(event) {
+    event.preventDefault();
+
+    loadLeads(filters);
+  }
+
+  function handleClearFilters() {
+    setFilters(initialFilters);
+    loadLeads(initialFilters);
+  }
 
   const summaryCards = [
     {
@@ -142,14 +181,73 @@ function App() {
                   <h2>Leads recentes</h2>
                   <p>Lista carregada diretamente da sua API backend.</p>
                 </div>
+              </div>
 
+              <form className="filters" onSubmit={handleFilterSubmit}>
                 <input
                   type="text"
+                  name="search"
                   placeholder="Buscar lead..."
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
+                  value={filters.search}
+                  onChange={handleFilterChange}
                 />
-              </div>
+
+                <select
+                  name="status"
+                  value={filters.status}
+                  onChange={handleFilterChange}
+                >
+                  <option value="">Todos os status</option>
+                  <option value="Novo">Novo</option>
+                  <option value="Em atendimento">Em atendimento</option>
+                  <option value="Qualificado">Qualificado</option>
+                </select>
+
+                <select
+                  name="priority"
+                  value={filters.priority}
+                  onChange={handleFilterChange}
+                >
+                  <option value="">Todas as prioridades</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Média">Média</option>
+                  <option value="Urgente">Urgente</option>
+                </select>
+
+                <select
+                  name="source"
+                  value={filters.source}
+                  onChange={handleFilterChange}
+                >
+                  <option value="">Todas as origens</option>
+                  <option value="Google Ads">Google Ads</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Instagram">Instagram</option>
+                </select>
+
+                <select
+                  name="legalArea"
+                  value={filters.legalArea}
+                  onChange={handleFilterChange}
+                >
+                  <option value="">Todas as áreas</option>
+                  <option value="Trabalhista">Trabalhista</option>
+                  <option value="Acidente de trabalho">Acidente de trabalho</option>
+                  <option value="Cível">Cível</option>
+                </select>
+
+                <button className="primary-button" type="submit">
+                  Aplicar filtros
+                </button>
+
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={handleClearFilters}
+                >
+                  Limpar
+                </button>
+              </form>
 
               <div className="table-wrapper">
                 <table>
@@ -164,7 +262,7 @@ function App() {
                   </thead>
 
                   <tbody>
-                    {filteredLeads.map((lead) => (
+                    {leads.map((lead) => (
                       <tr key={lead.id}>
                         <td>{lead.name}</td>
                         <td>{lead.legalArea}</td>
@@ -178,7 +276,13 @@ function App() {
                   </tbody>
                 </table>
 
-                {filteredLeads.length === 0 && (
+                {isLeadsLoading && (
+                  <div className="empty-state">
+                    Carregando leads...
+                  </div>
+                )}
+
+                {!isLeadsLoading && leads.length === 0 && (
                   <div className="empty-state">
                     Nenhum lead encontrado.
                   </div>

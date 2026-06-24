@@ -271,3 +271,45 @@ th {
   color: #64748b;
   text-align: center;
 }
+
+.filters {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(4, minmax(150px, 1fr)) auto auto;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.filters input,
+.filters select {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 14px;
+}
+
+.secondary-button {
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  padding: 12px 18px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 1180px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
