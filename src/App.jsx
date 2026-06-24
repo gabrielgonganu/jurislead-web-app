@@ -33,6 +33,7 @@ function App() {
   const [isLeadsLoading, setIsLeadsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingLeadId, setDeletingLeadId] = useState(null);
+  const [selectedLead, setSelectedLead] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -101,7 +102,6 @@ function App() {
 
   function handleFilterSubmit(event) {
     event.preventDefault();
-
     loadLeads(filters);
   }
 
@@ -129,10 +129,21 @@ function App() {
   function handleShowCreateForm() {
     setLeadForm(initialLeadForm);
     setEditingLeadId(null);
+    setSelectedLead(null);
     setErrorMessage("");
     setSuccessMessage("");
     setIsFormVisible(true);
     scrollToForm();
+  }
+
+  function handleShowLeadDetails(lead) {
+    setSelectedLead(lead);
+    setErrorMessage("");
+    setSuccessMessage("");
+  }
+
+  function handleCloseLeadDetails() {
+    setSelectedLead(null);
   }
 
   function handleEditLead(lead) {
@@ -148,6 +159,7 @@ function App() {
     });
 
     setEditingLeadId(lead.id);
+    setSelectedLead(null);
     setErrorMessage("");
     setSuccessMessage("");
     setIsFormVisible(true);
@@ -273,7 +285,11 @@ function App() {
             Leads
           </a>
 
-          <button className="menu-item menu-button" onClick={handleShowCreateForm}>
+          <button
+            className="menu-item menu-button"
+            type="button"
+            onClick={handleShowCreateForm}
+          >
             Novo lead
           </button>
 
@@ -293,7 +309,11 @@ function App() {
             </p>
           </div>
 
-          <button className="primary-button" onClick={handleShowCreateForm}>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={handleShowCreateForm}
+          >
             Novo lead
           </button>
         </header>
@@ -587,6 +607,14 @@ function App() {
                         <td>
                           <div className="table-actions">
                             <button
+                              className="small-info-button"
+                              type="button"
+                              onClick={() => handleShowLeadDetails(lead)}
+                            >
+                              Ver
+                            </button>
+
+                            <button
                               className="small-secondary-button"
                               type="button"
                               onClick={() => handleEditLead(lead)}
@@ -627,6 +655,85 @@ function App() {
           </>
         )}
       </main>
+
+      {selectedLead && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <div className="modal-header">
+              <div>
+                <p className="eyebrow">Detalhes do lead</p>
+                <h2>{selectedLead.name}</h2>
+                <p>
+                  Informações completas da oportunidade jurídica selecionada.
+                </p>
+              </div>
+
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={handleCloseLeadDetails}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="details-grid">
+              <div className="detail-item">
+                <span>Telefone</span>
+                <strong>{selectedLead.phone}</strong>
+              </div>
+
+              <div className="detail-item">
+                <span>E-mail</span>
+                <strong>{selectedLead.email || "Não informado"}</strong>
+              </div>
+
+              <div className="detail-item">
+                <span>Área jurídica</span>
+                <strong>{selectedLead.legalArea}</strong>
+              </div>
+
+              <div className="detail-item">
+                <span>Origem</span>
+                <strong>{selectedLead.source}</strong>
+              </div>
+
+              <div className="detail-item">
+                <span>Status</span>
+                <strong>{selectedLead.status}</strong>
+              </div>
+
+              <div className="detail-item">
+                <span>Prioridade</span>
+                <strong>{selectedLead.priority}</strong>
+              </div>
+
+              <div className="detail-item full-width">
+                <span>Observação do caso</span>
+                <p>{selectedLead.caseDescription}</p>
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => handleEditLead(selectedLead)}
+              >
+                Editar lead
+              </button>
+
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={handleCloseLeadDetails}
+              >
+                Voltar para lista
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
