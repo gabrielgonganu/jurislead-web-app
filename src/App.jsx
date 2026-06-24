@@ -31,6 +31,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLeadsLoading, setIsLeadsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingLeadId, setDeletingLeadId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -72,7 +73,6 @@ function App() {
       });
 
       const queryString = params.toString();
-
       const endpoint = queryString ? `/leads?${queryString}` : "/leads";
 
       const leadsData = await apiFetch(endpoint);
@@ -146,6 +146,37 @@ function App() {
     }
   }
 
+  async function handleDeleteLead(lead) {
+    const confirmDelete = window.confirm(
+      `Deseja excluir o lead "${lead.name}"?`
+    );
+
+    if (!confirmDelete) {
+      return;
+    }
+
+    try {
+      setDeletingLeadId(lead.id);
+      setErrorMessage("");
+      setSuccessMessage("");
+
+      await apiFetch(`/leads/${lead.id}`, {
+        method: "DELETE"
+      });
+
+      setSuccessMessage("Lead excluído com sucesso.");
+
+      await Promise.all([
+        loadLeads(filters),
+        loadDashboard()
+      ]);
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setDeletingLeadId(null);
+    }
+  }
+
   function handleShowForm() {
     setIsFormVisible(true);
 
@@ -194,12 +225,15 @@ function App() {
           <a className="menu-item active" href="#dashboard">
             Dashboard
           </a>
+
           <a className="menu-item" href="#leads">
             Leads
           </a>
+
           <button className="menu-item menu-button" onClick={handleShowForm}>
             Novo lead
           </button>
+
           <a className="menu-item" href="#settings">
             Configurações
           </a>
@@ -485,6 +519,7 @@ function App() {
                       <th>Origem</th>
                       <th>Status</th>
                       <th>Prioridade</th>
+                      <th>Ações</th>
                     </tr>
                   </thead>
 
@@ -498,6 +533,20 @@ function App() {
                           <span className="badge">{lead.status}</span>
                         </td>
                         <td>{lead.priority}</td>
+                        <td>
+                          <div className="table-actions">
+                            <button
+                              className="small-danger-button"
+                              type="button"
+                              onClick={() => handleDeleteLead(lead)}
+                              disabled={deletingLeadId === lead.id}
+                            >
+                              {deletingLeadId === lead.id
+                                ? "Excluindo..."
+                                : "Excluir"}
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

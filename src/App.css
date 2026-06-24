@@ -408,3 +408,28 @@ th {
     flex-direction: column;
   }
 }
+
+.table-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.small-danger-button {
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.small-danger-button:hover {
+  background: #fee2e2;
+}
+
+.small-danger-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
