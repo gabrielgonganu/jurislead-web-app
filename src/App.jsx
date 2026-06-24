@@ -27,6 +27,7 @@ function App() {
   const [leads, setLeads] = useState([]);
   const [filters, setFilters] = useState(initialFilters);
   const [leadForm, setLeadForm] = useState(initialLeadForm);
+  const [editingLeadId, setEditingLeadId] = useState(null);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isLeadsLoading, setIsLeadsLoading] = useState(false);
@@ -118,6 +119,47 @@ function App() {
     }));
   }
 
+  function scrollToForm() {
+    setTimeout(() => {
+      const formSection = document.getElementById("new-lead");
+      formSection?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
+  }
+
+  function handleShowCreateForm() {
+    setLeadForm(initialLeadForm);
+    setEditingLeadId(null);
+    setErrorMessage("");
+    setSuccessMessage("");
+    setIsFormVisible(true);
+    scrollToForm();
+  }
+
+  function handleEditLead(lead) {
+    setLeadForm({
+      name: lead.name || "",
+      phone: lead.phone || "",
+      email: lead.email || "",
+      legalArea: lead.legalArea || "",
+      source: lead.source || "",
+      status: lead.status || "Novo",
+      priority: lead.priority || "Média",
+      caseDescription: lead.caseDescription || ""
+    });
+
+    setEditingLeadId(lead.id);
+    setErrorMessage("");
+    setSuccessMessage("");
+    setIsFormVisible(true);
+    scrollToForm();
+  }
+
+  function handleCloseForm() {
+    setLeadForm(initialLeadForm);
+    setEditingLeadId(null);
+    setIsFormVisible(false);
+  }
+
   async function handleLeadFormSubmit(event) {
     event.preventDefault();
 
@@ -126,14 +168,24 @@ function App() {
       setErrorMessage("");
       setSuccessMessage("");
 
-      await apiFetch("/leads", {
-        method: "POST",
+      const isEditing = Boolean(editingLeadId);
+
+      const endpoint = isEditing ? `/leads/${editingLeadId}` : "/leads";
+      const method = isEditing ? "PUT" : "POST";
+
+      await apiFetch(endpoint, {
+        method,
         body: JSON.stringify(leadForm)
       });
 
       setLeadForm(initialLeadForm);
+      setEditingLeadId(null);
       setIsFormVisible(false);
-      setSuccessMessage("Lead cadastrado com sucesso.");
+      setSuccessMessage(
+        isEditing
+          ? "Lead atualizado com sucesso."
+          : "Lead cadastrado com sucesso."
+      );
 
       await Promise.all([
         loadLeads(filters),
@@ -175,15 +227,6 @@ function App() {
     } finally {
       setDeletingLeadId(null);
     }
-  }
-
-  function handleShowForm() {
-    setIsFormVisible(true);
-
-    setTimeout(() => {
-      const formSection = document.getElementById("new-lead");
-      formSection?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
   }
 
   const summaryCards = [
@@ -230,7 +273,7 @@ function App() {
             Leads
           </a>
 
-          <button className="menu-item menu-button" onClick={handleShowForm}>
+          <button className="menu-item menu-button" onClick={handleShowCreateForm}>
             Novo lead
           </button>
 
@@ -250,7 +293,7 @@ function App() {
             </p>
           </div>
 
-          <button className="primary-button" onClick={handleShowForm}>
+          <button className="primary-button" onClick={handleShowCreateForm}>
             Novo lead
           </button>
         </header>
@@ -287,14 +330,18 @@ function App() {
               <section className="panel form-panel" id="new-lead">
                 <div className="panel-header">
                   <div>
-                    <h2>Novo lead</h2>
-                    <p>Cadastre uma nova oportunidade jurídica na sua API.</p>
+                    <h2>{editingLeadId ? "Editar lead" : "Novo lead"}</h2>
+                    <p>
+                      {editingLeadId
+                        ? "Atualize as informações desta oportunidade jurídica."
+                        : "Cadastre uma nova oportunidade jurídica na sua API."}
+                    </p>
                   </div>
 
                   <button
                     className="secondary-button"
                     type="button"
-                    onClick={() => setIsFormVisible(false)}
+                    onClick={handleCloseForm}
                   >
                     Fechar
                   </button>
@@ -421,7 +468,11 @@ function App() {
                       type="submit"
                       disabled={isSubmitting}
                     >
-                      {isSubmitting ? "Salvando..." : "Cadastrar lead"}
+                      {isSubmitting
+                        ? "Salvando..."
+                        : editingLeadId
+                          ? "Salvar alterações"
+                          : "Cadastrar lead"}
                     </button>
 
                     <button
@@ -535,6 +586,14 @@ function App() {
                         <td>{lead.priority}</td>
                         <td>
                           <div className="table-actions">
+                            <button
+                              className="small-secondary-button"
+                              type="button"
+                              onClick={() => handleEditLead(lead)}
+                            >
+                              Editar
+                            </button>
+
                             <button
                               className="small-danger-button"
                               type="button"
