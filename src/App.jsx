@@ -11,13 +11,33 @@ const initialFilters = {
   legalArea: ""
 };
 
+const initialLeadForm = {
+  name: "",
+  phone: "",
+  email: "",
+  legalArea: "",
+  source: "",
+  status: "Novo",
+  priority: "Média",
+  caseDescription: ""
+};
+
 function App() {
   const [dashboard, setDashboard] = useState(null);
   const [leads, setLeads] = useState([]);
   const [filters, setFilters] = useState(initialFilters);
+  const [leadForm, setLeadForm] = useState(initialLeadForm);
+  const [isFormVisible, setIsFormVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isLeadsLoading, setIsLeadsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  async function loadDashboard() {
+    const dashboardData = await apiFetch("/dashboard");
+    setDashboard(dashboardData);
+  }
 
   async function loadInitialData() {
     try {
@@ -89,6 +109,52 @@ function App() {
     loadLeads(initialFilters);
   }
 
+  function handleLeadFormChange(event) {
+    const { name, value } = event.target;
+
+    setLeadForm((currentForm) => ({
+      ...currentForm,
+      [name]: value
+    }));
+  }
+
+  async function handleLeadFormSubmit(event) {
+    event.preventDefault();
+
+    try {
+      setIsSubmitting(true);
+      setErrorMessage("");
+      setSuccessMessage("");
+
+      await apiFetch("/leads", {
+        method: "POST",
+        body: JSON.stringify(leadForm)
+      });
+
+      setLeadForm(initialLeadForm);
+      setIsFormVisible(false);
+      setSuccessMessage("Lead cadastrado com sucesso.");
+
+      await Promise.all([
+        loadLeads(filters),
+        loadDashboard()
+      ]);
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleShowForm() {
+    setIsFormVisible(true);
+
+    setTimeout(() => {
+      const formSection = document.getElementById("new-lead");
+      formSection?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
+  }
+
   const summaryCards = [
     {
       label: "Total de leads",
@@ -131,9 +197,9 @@ function App() {
           <a className="menu-item" href="#leads">
             Leads
           </a>
-          <a className="menu-item" href="#new-lead">
+          <button className="menu-item menu-button" onClick={handleShowForm}>
             Novo lead
-          </a>
+          </button>
           <a className="menu-item" href="#settings">
             Configurações
           </a>
@@ -150,12 +216,20 @@ function App() {
             </p>
           </div>
 
-          <button className="primary-button">Novo lead</button>
+          <button className="primary-button" onClick={handleShowForm}>
+            Novo lead
+          </button>
         </header>
 
         {errorMessage && (
           <div className="alert">
             <strong>Erro:</strong> {errorMessage}
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="success-alert">
+            {successMessage}
           </div>
         )}
 
@@ -174,6 +248,159 @@ function App() {
                 </article>
               ))}
             </section>
+
+            {isFormVisible && (
+              <section className="panel form-panel" id="new-lead">
+                <div className="panel-header">
+                  <div>
+                    <h2>Novo lead</h2>
+                    <p>Cadastre uma nova oportunidade jurídica na sua API.</p>
+                  </div>
+
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => setIsFormVisible(false)}
+                  >
+                    Fechar
+                  </button>
+                </div>
+
+                <form className="lead-form" onSubmit={handleLeadFormSubmit}>
+                  <div className="form-group">
+                    <label htmlFor="name">Nome</label>
+                    <input
+                      id="name"
+                      name="name"
+                      type="text"
+                      value={leadForm.name}
+                      onChange={handleLeadFormChange}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="phone">Telefone</label>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="text"
+                      value={leadForm.phone}
+                      onChange={handleLeadFormChange}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="email">E-mail</label>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      value={leadForm.email}
+                      onChange={handleLeadFormChange}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="legalArea">Área jurídica</label>
+                    <select
+                      id="legalArea"
+                      name="legalArea"
+                      value={leadForm.legalArea}
+                      onChange={handleLeadFormChange}
+                      required
+                    >
+                      <option value="">Selecione uma área</option>
+                      <option value="Trabalhista">Trabalhista</option>
+                      <option value="Acidente de trabalho">Acidente de trabalho</option>
+                      <option value="Cível">Cível</option>
+                      <option value="Previdenciário">Previdenciário</option>
+                      <option value="Consumidor">Consumidor</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="source">Origem</label>
+                    <select
+                      id="source"
+                      name="source"
+                      value={leadForm.source}
+                      onChange={handleLeadFormChange}
+                      required
+                    >
+                      <option value="">Selecione uma origem</option>
+                      <option value="Google Ads">Google Ads</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Instagram">Instagram</option>
+                      <option value="Site">Site</option>
+                      <option value="Indicação">Indicação</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="status">Status</label>
+                    <select
+                      id="status"
+                      name="status"
+                      value={leadForm.status}
+                      onChange={handleLeadFormChange}
+                      required
+                    >
+                      <option value="Novo">Novo</option>
+                      <option value="Em atendimento">Em atendimento</option>
+                      <option value="Qualificado">Qualificado</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="priority">Prioridade</label>
+                    <select
+                      id="priority"
+                      name="priority"
+                      value={leadForm.priority}
+                      onChange={handleLeadFormChange}
+                      required
+                    >
+                      <option value="Baixa">Baixa</option>
+                      <option value="Média">Média</option>
+                      <option value="Alta">Alta</option>
+                      <option value="Urgente">Urgente</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group full-width">
+                    <label htmlFor="caseDescription">Descrição do caso</label>
+                    <textarea
+                      id="caseDescription"
+                      name="caseDescription"
+                      value={leadForm.caseDescription}
+                      onChange={handleLeadFormChange}
+                      rows="4"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-actions full-width">
+                    <button
+                      className="primary-button"
+                      type="submit"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? "Salvando..." : "Cadastrar lead"}
+                    </button>
+
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={() => setLeadForm(initialLeadForm)}
+                    >
+                      Limpar formulário
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
 
             <section className="panel" id="leads">
               <div className="panel-header">
